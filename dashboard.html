@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Scholarships - EDUFUND</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <nav class="navbar">
+            <div class="nav-logo">🎓 EDUFUND</div>
+            <div class="nav-links">
+                <button id="logoutBtn" class="nav-btn">Logout</button>
+            </div>
+        </nav>
+        
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Analyzing your profile and finding the best scholarships...</p>
+        </div>
+        
+        <div id="results" class="results-container" style="display: none;">
+            <div class="welcome-section">
+                <h1>🎯 Your Personalized Scholarship Matches</h1>
+                <p>Based on your academic profile and preferences</p>
+            </div>
+            
+            <div id="scholarshipsList" class="scholarships-grid"></div>
+        </div>
+    </div>
+    
+    <!-- Modal for Scholarship Details -->
+    <div id="scholarshipModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+    
+    <script>
+        // Load recommendations on page load
+        async function loadRecommendations() {
+            try {
+                const response = await fetch('/api/recommend', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                
+                const data = await response.json();
+                
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.success && data.recommendations.length > 0) {
+                    displayScholarships(data.recommendations);
+                } else {
+                    document.getElementById('results').style.display = 'block';
+                    document.getElementById('scholarshipsList').innerHTML = `
+                        <div class="no-results">
+                            <p>No scholarships found matching your profile. Try adjusting your criteria.</p>
+                            <a href="/profile" class="btn-primary">Edit Profile</a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').style.display = 'none';
+                alert('Failed to load recommendations. Please try again.');
+            }
+        }
+        
+        function displayScholarships(scholarships) {
+            const container = document.getElementById('scholarshipsList');
+            document.getElementById('results').style.display = 'block';
+            
+            let html = '';
+            
+            scholarships.forEach(scholarship => {
+                const scoreColor = scholarship.score >= 80 ? 'high' : (scholarship.score >= 60 ? 'medium' : 'low');
+                
+                html += `
+                    <div class="scholarship-card" onclick="showScholarshipDetails(${scholarship.id})">
+                        <div class="score-badge ${scoreColor}">${scholarship.score}% Match</div>
+                        <h3>${scholarship.name}</h3>
+                        <div class="provider">🏢 ${scholarship.provider}</div>
+                        <div class="amount">💰 ${scholarship.amount}</div>
+                        <div class="deadline">📅 Deadline: ${scholarship.deadline}</div>
+                        <div class="reasons-preview">
+                            ${scholarship.reasons.slice(0, 2).map(reason => `<p>${reason}</p>`).join('')}
+                        </div>
+                        <button class="btn-details">View Details →</button>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        async function showScholarshipDetails(id) {
+            try {
+                const response = await fetch(`/api/scholarship/${id}`);
+                const scholarship = await response.json();
+                
+                const modalBody = document.getElementById('modalBody');
+                modalBody.innerHTML = `
+                    <div class="modal-scholarship">
+                        <h2>${scholarship.name}</h2>
+                        <div class="provider">🏢 ${scholarship.provider}</div>
+                        <div class="amount">💰 ${scholarship.amount}</div>
+                        <div class="deadline">📅 Deadline: ${scholarship.deadline}</div>
+                        
+                        <div class="section">
+                            <h4>📝 Description</h4>
+                            <p>${scholarship.description}</p>
+                        </div>
+                        
+                        <div class="section">
+                            <h4>📋 Required Documents</h4>
+                            <ul>
+                                ${scholarship.documents.map(doc => `<li>${doc}</li>`).join('')}
+                            </ul>
+                        </div>
+                        
+                        <div class="section">
+                            <h4>✅ Eligibility Criteria</h4>
+                            <ul>
+                                <li>Minimum ${scholarship.min_percentage}% in academics</li>
+                                <li>Family income ≤ ₹${scholarship.income_limit.toLocaleString()}</li>
+                                <li>Categories: ${scholarship.eligible_categories.join(', ')}</li>
+                                <li>Fields: ${scholarship.fields.join(', ')}</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="modal-buttons">
+                            <a href="${scholarship.apply_link}" target="_blank" class="btn-apply">📝 Apply Now</a>
+                            <button class="btn-close-modal" onclick="closeModal()">Close</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('scholarshipModal').style.display = 'block';
+            } catch (error) {
+                alert('Failed to load scholarship details');
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('scholarshipModal').style.display = 'none';
+        }
+        
+        // Logout functionality
+        document.getElementById('logoutBtn').addEventListener('click', async function() {
+            try {
+                await fetch('/api/logout', {method: 'POST'});
+                window.location.href = '/';
+            } catch (error) {
+                window.location.href = '/';
+            }
+        });
+        
+        // Close modal when clicking X
+        document.querySelector('.close').addEventListener('click', closeModal);
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('scholarshipModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+        
+        // Load recommendations
+        loadRecommendations();
+    </script>
+</body>
+</html>

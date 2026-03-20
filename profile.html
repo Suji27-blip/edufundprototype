@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Details - EDUFUND</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="progress-bar">
+            <div class="step active">1. Account</div>
+            <div class="step active">2. Profile</div>
+            <div class="step">3. Scholarships</div>
+        </div>
+        
+        <div class="card">
+            <h2>📚 Academic Details</h2>
+            <p>Help us find the best scholarships for you</p>
+            
+            <form id="profileForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>📖 10th Percentage</label>
+                        <input type="number" id="percentage_10th" required placeholder="e.g., 85" step="0.01" min="0" max="100">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>📚 12th Percentage</label>
+                        <input type="number" id="percentage_12th" required placeholder="e.g., 78" step="0.01" min="0" max="100">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>🎓 Current Overall Percentage / CGPA</label>
+                    <input type="number" id="percentage" required placeholder="e.g., 82" step="0.01" min="0" max="100">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>💰 Annual Family Income (₹)</label>
+                        <input type="number" id="income" required placeholder="e.g., 250000">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>👥 Category</label>
+                        <select id="category">
+                            <option value="GENERAL">General</option>
+                            <option value="OBC">OBC</option>
+                            <option value="SC">SC</option>
+                            <option value="ST">ST</option>
+                            <option value="MINORITY">Minority</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>🎯 Field of Study</label>
+                        <select id="field">
+                            <option value="ALL">All Fields</option>
+                            <option value="ENGINEERING">Engineering</option>
+                            <option value="COMPUTER SCIENCE">Computer Science</option>
+                            <option value="MEDICAL">Medical</option>
+                            <option value="BIOLOGY">Biology</option>
+                            <option value="COMMERCE">Commerce</option>
+                            <option value="ARTS">Arts</option>
+                            <option value="LAW">Law</option>
+                            <option value="MANAGEMENT">Management</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>🏫 Current Course</label>
+                        <select id="course">
+                            <option value="UG">Undergraduate</option>
+                            <option value="PG">Postgraduate</option>
+                            <option value="DIPLOMA">Diploma</option>
+                            <option value="PHD">PhD/Research</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>⭐ Extracurricular Activities (Optional)</label>
+                    <textarea id="activities" rows="3" placeholder="Sports, Music, Volunteering, Leadership roles, etc."></textarea>
+                </div>
+                
+                <button type="submit" class="btn-primary">🔍 Find My Scholarships</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('profileForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const profile = {
+                percentage_10th: parseFloat(document.getElementById('percentage_10th').value),
+                percentage_12th: parseFloat(document.getElementById('percentage_12th').value),
+                percentage: parseFloat(document.getElementById('percentage').value),
+                income: parseFloat(document.getElementById('income').value),
+                category: document.getElementById('category').value,
+                field: document.getElementById('field').value,
+                course: document.getElementById('course').value,
+                activities: document.getElementById('activities').value
+            };
+            
+            try {
+                const response = await fetch('/api/save_profile', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(profile)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    window.location.href = '/dashboard';
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                alert('Failed to save profile. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>
